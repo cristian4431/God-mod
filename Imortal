@@ -1,0 +1,64 @@
+local player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local workspace = game:GetService("Workspace")
+
+-- função que aplica God Mode no personagem
+local function applyGod(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	local root = character:WaitForChild("HumanoidRootPart")
+
+	-- Vida infinita
+	humanoid.MaxHealth = math.huge
+	humanoid.Health = math.huge
+
+	-- Protege de morte por Health
+	humanoid:GetPropertyChangedSignal("Health"):Connect(function()
+		if humanoid.Health < humanoid.MaxHealth then
+			humanoid.Health = humanoid.MaxHealth
+		end
+	end)
+
+	-- Protege de estado Dead
+	humanoid.StateChanged:Connect(function(_,state)
+		if state == Enum.HumanoidStateType.Dead then
+			humanoid.Health = humanoid.MaxHealth
+			humanoid:ChangeState(Enum.HumanoidStateType.Running)
+		end
+	end)
+
+	-- Protege de BreakJoints e reset
+	RunService.RenderStepped:Connect(function()
+		if not humanoid or humanoid.Parent == nil then return end
+
+		-- reaplica humanoid se destruído
+		if not character:FindFirstChild("Humanoid") then
+			local newHum = Instance.new("Humanoid")
+			newHum.Parent = character
+			newHum.Health = math.huge
+			newHum.MaxHealth = math.huge
+		end
+
+		-- reaplica root se for removido
+		if not character:FindFirstChild("HumanoidRootPart") then
+			local newRoot = Instance.new("Part")
+			newRoot.Name = "HumanoidRootPart"
+			newRoot.Size = Vector3.new(2,2,1)
+			newRoot.Anchored = false
+			newRoot.CanCollide = true
+			newRoot.Parent = character
+		end
+
+		-- evita void kill
+		if root.Position.Y < -100 then
+			root.CFrame = CFrame.new(Vector3.new(0, 50, 0))
+		end
+	end)
+end
+
+-- aplica no personagem atual
+if player.Character then
+	applyGod(player.Character)
+end
+
+-- reaplica no respawn
+player.CharacterAdded:Connect(applyGod)
